@@ -1,7 +1,7 @@
 // api/whatsapp.js - FREE DEMO - No OpenAI needed, uses rule-based logic
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    if (req.query['hub.mode'] === 'subscribe' && (req.query['hub.verify_token'] === process.env.WHATSAPP_VERIFY_TOKEN || req.query['hub.verify_token'] === process.env.WHATSAPP_VERIFY || req.query['hub.verify_token'] === 'york123')) { {
+    if (req.query['hub.mode'] === 'subscribe' && (req.query['hub.verify_token'] === process.env.WHATSAPP_VERIFY_TOKEN || req.query['hub.verify_token'] === process.env.WHATSAPP_VERIFY || req.query['hub.verify_token'] === 'york123'))  {
       return res.status(200).send(req.query['hub.challenge']);
     }
     return res.status(403).send('Forbidden');

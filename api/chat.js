@@ -1,1722 +1,1104 @@
 // ============================================================
-// HOTEL BOOKING CHATBOT ENGINE
-// York Lodge Configuration
-//
-// Platform: Vercel Serverless Functions
-// Runtime: Node.js
-// Dependencies: None
-// Database: None
-// AI API: None
-//
-// API:
-// POST /api/chat
-//
-// INPUT:
-// {
-//   "message": "I want to book a room",
-//   "history": [
-//     {"role": "bot", "text": "Welcome"},
-//     {"role": "user", "text": "I want to book a room"}
-//   ]
-// }
-//
-// OUTPUT:
-// {
-//   "reply": "What are your check-in and check-out dates?",
-//   "bookingConfirmed": false
-// }
-//
-// IMPORTANT:
-// bookingConfirmed means the customer accepted the booking
-// request summary. It does NOT mean hotel availability
-// has been checked or a reservation has been secured.
+// YORK LODGE CHATBOT
+// Vercel Serverless Function
+// Pure JavaScript | No AI | No Database | No Dependencies
 // ============================================================
 
-
-// ============================================================
-// 1. HOTEL CONFIGURATION
-// ============================================================
+"use strict";
 
 const HOTEL = {
-  name: "York Lodge",
+    name: "York Lodge",
 
-  currency: "USD",
-
-  timezone: "Africa/Harare",
-
-  contact: {
     phone: "+263 719 411541",
-    email: "admin@yorklodge.co.zw"
-  },
+    email: "admin@yorklodge.co.zw",
 
-  checkInTime: "2:00 PM",
+    checkInTime: "2:00 PM",
+    checkOutTime: "10:00 AM",
 
-  checkOutTime: "10:00 AM",
+    timezone: "Africa/Harare",
 
-  breakfastIncluded: true,
+    rooms: {
+        standard: {
+            name: "Standard Double",
+            price: 140
+        },
 
-  rooms: {
-    standard: {
-      name: "Standard Double",
-      price: 140
-    },
+        deluxe: {
+            name: "Deluxe / Signature Double",
+            price: 180
+        },
 
-    deluxe: {
-      name: "Deluxe / Signature Double",
-      price: 180
-    },
-
-    family: {
-      name: "Family Suite",
-      price: 250
+        family: {
+            name: "Family Suite",
+            price: 250
+        }
     }
-  }
 };
-
-
-// ============================================================
-// 2. CONSTANTS
-// ============================================================
-
-const STATE_MARKER = "\u2063YORKSTATE:";
-
-const MAX_HISTORY = 100;
 
 const MAX_MESSAGE_LENGTH = 2000;
 
-const MAX_GUESTS = 30;
-
-const MONTHS = {
-  january: 0,
-  february: 1,
-  march: 2,
-  april: 3,
-  may: 4,
-  june: 5,
-  july: 6,
-  august: 7,
-  september: 8,
-  october: 9,
-  november: 10,
-  december: 11
+const EMPTY_STATE = {
+    checkIn: null,
+    checkOut: null,
+    room: null,
+    guests: null,
+    name: null,
+    phone: null,
+    stage: "checkIn",
+    requestSubmitted: false
 };
 
-const WEEKDAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday"
-];
-
-
 // ============================================================
-// 3. GENERAL UTILITIES
+// GENERAL UTILITIES
 // ============================================================
 
-function normalise(value) {
-  return String(value || "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, " ");
+function cleanText(value) {
+    return String(value || "")
+        .trim()
+        .replace(/\s+/g, " ");
 }
 
-
-function cleanMessage(value) {
-  return String(value || "")
-    .trim()
-    .slice(0, MAX_MESSAGE_LENGTH);
+function normalize(value) {
+    return cleanText(value).toLowerCase();
 }
-
-
-function money(value) {
-  return "$" + Number(value).toLocaleString("en-US");
-}
-
-
-function jsonResponse(res, data) {
-  return res.status(200).json(data);
-}
-
 
 function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-
-function isValidDate(date) {
-  return date instanceof Date &&
-    !Number.isNaN(date.getTime());
+function validString(value, maxLength = 150) {
+    return (
+        typeof value === "string" &&
+        value.trim().length > 0 &&
+        value.length <= maxLength
+    );
 }
 
-
-function pad(value) {
-  return String(value).padStart(2, "0");
+function cloneEmptyState() {
+    return { ...EMPTY_STATE };
 }
 
+function validISODate(value) {
+    if (typeof value !== "string") return false;
 
-// ============================================================
-// 4. DATE UTILITIES
-// ============================================================
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
 
-// Dates are stored as YYYY-MM-DD strings.
-// This avoids timezone shifts when booking dates are
-// reconstructed from browser-supplied conversation history.
+    const [year, month, day] = value.split("-").map(Number);
 
-function dateToString(date) {
-  return (
-    date.getFullYear() +
-    "-" +
-    pad(date.getMonth() + 1) +
-    "-" +
-    pad(date.getDate())
-  );
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+    );
 }
 
-
-function stringToDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) {
-    return null;
-  }
-
-  const parts = value.split("-").map(Number);
-
-  const date = new Date(
-    parts[0],
-    parts[1] - 1,
-    parts[2]
-  );
-
-  if (
-    date.getFullYear() !== parts[0] ||
-    date.getMonth() !== parts[1] - 1 ||
-    date.getDate() !== parts[2]
-  ) {
-    return null;
-  }
-
-  return date;
+function toISODate(date) {
+    return [
+        date.getUTCFullYear(),
+        String(date.getUTCMonth() + 1).padStart(2, "0"),
+        String(date.getUTCDate()).padStart(2, "0")
+    ].join("-");
 }
 
+function fromISODate(value) {
+    if (!validISODate(value)) return null;
 
-function getToday() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: HOTEL.timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
+    const [year, month, day] = value.split("-").map(Number);
 
-  const result = {};
-
-  for (const part of parts) {
-    result[part.type] = part.value;
-  }
-
-  return new Date(
-    Number(result.year),
-    Number(result.month) - 1,
-    Number(result.day)
-  );
+    return new Date(Date.UTC(year, month - 1, day));
 }
-
 
 function addDays(date, amount) {
-  const result = new Date(date);
+    const result = new Date(date);
 
-  result.setDate(result.getDate() + amount);
-
-  return result;
-}
-
-
-function addMonths(date, amount) {
-  const result = new Date(date);
-
-  const originalDay = result.getDate();
-
-  result.setDate(1);
-
-  result.setMonth(result.getMonth() + amount);
-
-  const lastDay = new Date(
-    result.getFullYear(),
-    result.getMonth() + 1,
-    0
-  ).getDate();
-
-  result.setDate(Math.min(originalDay, lastDay));
-
-  return result;
-}
-
-
-function daysBetween(start, end) {
-  const a = Date.UTC(
-    start.getFullYear(),
-    start.getMonth(),
-    start.getDate()
-  );
-
-  const b = Date.UTC(
-    end.getFullYear(),
-    end.getMonth(),
-    end.getDate()
-  );
-
-  return Math.round((b - a) / 86400000);
-}
-
-
-function formatDate(date) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  }).format(date);
-}
-
-
-// ============================================================
-// 5. DATE PARSING
-// ============================================================
-
-function makeDate(day, month, year) {
-  if (
-    !Number.isInteger(day) ||
-    !Number.isInteger(month) ||
-    !Number.isInteger(year)
-  ) {
-    return null;
-  }
-
-  const date = new Date(year, month, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-
-function parseRelativeDate(text, reference) {
-  const value = normalise(text);
-
-  if (value === "today") {
-    return new Date(reference);
-  }
-
-  if (value === "tomorrow") {
-    return addDays(reference, 1);
-  }
-
-  if (value === "day after tomorrow") {
-    return addDays(reference, 2);
-  }
-
-  if (value === "next week") {
-    return addDays(reference, 7);
-  }
-
-  const weekdayMatch = value.match(
-    /^(?:(next|this)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/
-  );
-
-  if (weekdayMatch) {
-    const modifier = weekdayMatch[1] || "";
-    const weekday = WEEKDAYS.indexOf(weekdayMatch[2]);
-
-    let difference =
-      (weekday - reference.getDay() + 7) % 7;
-
-    if (modifier === "next") {
-      difference = difference === 0
-        ? 7
-        : difference + 7;
-    } else if (difference === 0) {
-      difference = 0;
-    }
-
-    return addDays(reference, difference);
-  }
-
-  const relativeMatch = value.match(
-    /^in\s+(\d+)\s+(day|days|week|weeks|month|months)$/
-  );
-
-  if (relativeMatch) {
-    const amount = Number(relativeMatch[1]);
-    const unit = relativeMatch[2];
-
-    if (unit.startsWith("day")) {
-      return addDays(reference, amount);
-    }
-
-    if (unit.startsWith("week")) {
-      return addDays(reference, amount * 7);
-    }
-
-    return addMonths(reference, amount);
-  }
-
-  return null;
-}
-
-
-function parseSingleDate(input, reference = getToday()) {
-  let text = normalise(input);
-
-  if (!text) return null;
-
-  // Remove common conversational wording.
-
-  text = text
-    .replace(/^(on|from|the|starting|start|check in|check-in)\s+/i, "")
-    .replace(/^(date is|date:)\s*/i, "")
-    .trim();
-
-  const relative = parseRelativeDate(text, reference);
-
-  if (relative) return relative;
-
-  // Numeric dates use DD/MM convention.
-  // Example: 01/06/2027 = 1 June 2027.
-
-  const numeric = text.match(
-    /^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?$/
-  );
-
-  if (numeric) {
-    const day = Number(numeric[1]);
-    const month = Number(numeric[2]) - 1;
-
-    const explicitYear = Boolean(numeric[3]);
-
-    let year = explicitYear
-      ? Number(numeric[3])
-      : reference.getFullYear();
-
-    let result = makeDate(day, month, year);
-
-    if (!result) return null;
-
-    if (!explicitYear && result < reference) {
-      result = makeDate(day, month, year + 1);
-    }
+    result.setUTCDate(result.getUTCDate() + amount);
 
     return result;
-  }
+}
 
-  // Remove ordinal endings:
-  // 1st June -> 1 June.
+function daysBetween(start, end) {
+    const a = fromISODate(start);
+    const b = fromISODate(end);
 
-  text = text.replace(
-    /\b(\d+)(st|nd|rd|th)\b/g,
-    "$1"
-  );
+    if (!a || !b) return 0;
 
-  const monthPattern =
-    "(january|february|march|april|may|june|july|august|september|october|november|december)";
+    return Math.round(
+        (b.getTime() - a.getTime()) / 86400000
+    );
+}
 
-  const first = text.match(
-    new RegExp("^" + monthPattern + "\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?$")
-  );
+function formatDate(value) {
+    const date = fromISODate(value);
 
-  const second = text.match(
-    new RegExp("^(\\d{1,2})\\s+" + monthPattern + "(?:\\s+(\\d{4}))?$")
-  );
+    if (!date) return value;
 
-  let day;
-  let month;
-  let year;
-  let explicitYear = false;
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+    });
+}
 
-  if (first) {
-    month = MONTHS[first[1]];
-    day = Number(first[2]);
+function getHarareToday() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: HOTEL.timezone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
 
-    explicitYear = Boolean(first[3]);
+    const values = {};
 
-    year = explicitYear
-      ? Number(first[3])
-      : reference.getFullYear();
+    for (const part of parts) {
+        values[part.type] = part.value;
+    }
 
-  } else if (second) {
-    day = Number(second[1]);
-    month = MONTHS[second[2]];
+    return `${values.year}-${values.month}-${values.day}`;
+}
 
-    explicitYear = Boolean(second[3]);
+function formatMoney(amount) {
+    return "$" + Number(amount).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
 
-    year = explicitYear
-      ? Number(second[3])
-      : reference.getFullYear();
+// ============================================================
+// BOOKING STATE VALIDATION
+// ============================================================
 
-  } else {
+function sanitizeState(input) {
+    const state = cloneEmptyState();
+
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+        return state;
+    }
+
+    if (validISODate(input.checkIn)) {
+        state.checkIn = input.checkIn;
+    }
+
+    if (validISODate(input.checkOut)) {
+        state.checkOut = input.checkOut;
+    }
+
+    if (["standard", "deluxe", "family"].includes(input.room)) {
+        state.room = input.room;
+    }
+
+    if (
+        Number.isInteger(input.guests) &&
+        input.guests >= 1 &&
+        input.guests <= 30
+    ) {
+        state.guests = input.guests;
+    }
+
+    if (validString(input.name, 100)) {
+        state.name = cleanText(input.name);
+    }
+
+    if (
+        typeof input.phone === "string" &&
+        input.phone.length <= 30 &&
+        /^[+\d\s().-]{7,30}$/.test(input.phone)
+    ) {
+        state.phone = cleanText(input.phone);
+    }
+
+    if (
+        ["checkIn", "checkOut", "room", "guests",
+         "name", "phone", "confirmation", "complete"].includes(input.stage)
+    ) {
+        state.stage = input.stage;
+    }
+
+    state.requestSubmitted = input.requestSubmitted === true;
+
+    return state;
+}
+
+// ============================================================
+// DATE PARSING
+// ============================================================
+
+const MONTHS = {
+    january: 1,
+    february: 2,
+    march: 3,
+    april: 4,
+    may: 5,
+    june: 6,
+    july: 7,
+    august: 8,
+    september: 9,
+    october: 10,
+    november: 11,
+    december: 12
+};
+
+function makeDate(year, month, day) {
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return null;
+    }
+
+    return date;
+}
+
+function parseDateCandidates(message) {
+    const text = normalize(message);
+    const results = [];
+
+    function add(index, date, hasYear) {
+        if (!date) return;
+
+        results.push({
+            index,
+            date: toISODate(date),
+            hasYear
+        });
+    }
+
+    // ISO: 2027-06-01
+    const isoRegex = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g;
+
+    let match;
+
+    while ((match = isoRegex.exec(text)) !== null) {
+        add(
+            match.index,
+            makeDate(
+                Number(match[1]),
+                Number(match[2]),
+                Number(match[3])
+            ),
+            true
+        );
+    }
+
+    // Numeric: 01/06/2027 or 01-06-2027
+    // Interpreted as day/month/year.
+    const numericRegex = /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/g;
+
+    while ((match = numericRegex.exec(text)) !== null) {
+        let year = match[3] ? Number(match[3]) : null;
+
+        if (year !== null && year < 100) {
+            year += year >= 50 ? 1900 : 2000;
+        }
+
+        add(
+            match.index,
+            makeDate(
+                year || Number(getHarareToday().slice(0, 4)),
+                Number(match[2]),
+                Number(match[1])
+            ),
+            year !== null
+        );
+    }
+
+    // Day Month: 1 June, 1st June 2027
+    const monthNames = Object.keys(MONTHS).join("|");
+
+    const dayMonthRegex = new RegExp(
+        "\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(" +
+        monthNames +
+        ")(?:\\s+(\\d{4}))?\\b",
+        "gi"
+    );
+
+    while ((match = dayMonthRegex.exec(text)) !== null) {
+        const month = MONTHS[match[2].toLowerCase()];
+        const year = match[3]
+            ? Number(match[3])
+            : Number(getHarareToday().slice(0, 4));
+
+        add(
+            match.index,
+            makeDate(year, month, Number(match[1])),
+            Boolean(match[3])
+        );
+    }
+
+    // Month Day: June 1, June 1st 2027
+    const monthDayRegex = new RegExp(
+        "\\b(" + monthNames +
+        ")\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b",
+        "gi"
+    );
+
+    while ((match = monthDayRegex.exec(text)) !== null) {
+        const month = MONTHS[match[1].toLowerCase()];
+        const year = match[3]
+            ? Number(match[3])
+            : Number(getHarareToday().slice(0, 4));
+
+        add(
+            match.index,
+            makeDate(year, month, Number(match[2])),
+            Boolean(match[3])
+        );
+    }
+
+    // Relative dates
+    const today = fromISODate(getHarareToday());
+
+    if (/\btomorrow\b/.test(text)) {
+        const index = text.indexOf("tomorrow");
+        add(index, addDays(today, 1), true);
+    }
+
+    if (/\btoday\b/.test(text)) {
+        const index = text.indexOf("today");
+        add(index, today, true);
+    }
+
+    const weekdayNames = [
+        "sunday", "monday", "tuesday", "wednesday",
+        "thursday", "friday", "saturday"
+    ];
+
+    for (let i = 0; i < weekdayNames.length; i++) {
+        const weekday = weekdayNames[i];
+
+        const regex = new RegExp(
+            "\\bnext\\s+" + weekday + "\\b",
+            "i"
+        );
+
+        const weekdayMatch = regex.exec(text);
+
+        if (weekdayMatch) {
+            const difference =
+                (i - today.getUTCDay() + 7) % 7 || 7;
+
+            add(
+                weekdayMatch.index,
+                addDays(today, difference),
+                true
+            );
+        }
+    }
+
+    results.sort((a, b) => a.index - b.index);
+
+    // Remove duplicate matches.
+    return results.filter((item, index, array) =>
+        index === 0 ||
+        item.date !== array[index - 1].date
+    );
+}
+
+function parseDates(message, state) {
+    const candidates = parseDateCandidates(message);
+
+    if (candidates.length === 0) {
+        return {
+            found: false,
+            error: null
+        };
+    }
+
+    let checkIn = state.checkIn;
+    let checkOut = state.checkOut;
+
+    if (candidates.length >= 2) {
+        checkIn = candidates[0].date;
+        checkOut = candidates[1].date;
+
+        // Handle year crossover when checkout year was omitted.
+        if (
+            !candidates[1].hasYear &&
+            checkOut <= checkIn
+        ) {
+            const checkoutDate = fromISODate(checkOut);
+
+            const nextYearDate = makeDate(
+                checkoutDate.getUTCFullYear() + 1,
+                checkoutDate.getUTCMonth() + 1,
+                checkoutDate.getUTCDate()
+            );
+
+            if (nextYearDate) {
+                checkOut = toISODate(nextYearDate);
+            }
+        }
+    } else {
+        const newDate = candidates[0].date;
+
+        if (!checkIn) {
+            checkIn = newDate;
+        } else if (!checkOut) {
+            checkOut = newDate;
+        } else if (state.stage === "checkIn") {
+            checkIn = newDate;
+        } else {
+            checkOut = newDate;
+        }
+    }
+
+    const today = getHarareToday();
+
+    if (checkIn && checkIn < today) {
+        return {
+            found: true,
+            error: "Your check-in date is in the past. Please provide a future date."
+        };
+    }
+
+    if (checkIn && checkOut) {
+        const nights = daysBetween(checkIn, checkOut);
+
+        if (nights <= 0) {
+            return {
+                found: true,
+                error: "Your check-out date must be after your check-in date."
+            };
+        }
+
+        if (nights > 365) {
+            return {
+                found: true,
+                error: "Please contact reception for stays longer than 365 nights."
+            };
+        }
+    }
+
+    return {
+        found: true,
+        error: null,
+        checkIn,
+        checkOut
+    };
+}
+
+// ============================================================
+// ROOM PARSING
+// ============================================================
+
+function parseRoom(message) {
+    const text = normalize(message);
+
+    if (
+        /\b(family suite|family room|family)\b/.test(text)
+    ) {
+        return "family";
+    }
+
+    if (
+        /\b(deluxe|signature|signature double)\b/.test(text)
+    ) {
+        return "deluxe";
+    }
+
+    if (
+        /\b(standard|standard double)\b/.test(text)
+    ) {
+        return "standard";
+    }
+
     return null;
-  }
-
-  let result = makeDate(day, month, year);
-
-  if (!result) return null;
-
-  if (!explicitYear && result < reference) {
-    result = makeDate(day, month, year + 1);
-  }
-
-  return result;
 }
-
 
 // ============================================================
-// 6. NATURAL DATE EXTRACTION
-// ============================================================
-
-function extractDateExpression(message) {
-  let text = normalise(message);
-
-  // Remove common booking phrases.
-
-  text = text
-    .replace(/i want to book/g, "")
-    .replace(/i would like to book/g, "")
-    .replace(/i need a room/g, "")
-    .replace(/i want a room/g, "")
-    .replace(/check in on/g, "")
-    .replace(/check-in on/g, "")
-    .replace(/check out on/g, "")
-    .replace(/check-out on/g, "")
-    .replace(/my dates are/g, "")
-    .replace(/from\s+/g, "")
-    .trim();
-
-  return text;
-}
-
-
-function parseDateRange(message, reference = getToday()) {
-  const text = extractDateExpression(message);
-
-  const separators = [
-    /\s+to\s+/i,
-    /\s+until\s+/i,
-    /\s+through\s+/i,
-    /\s+till\s+/i,
-    /\s+-\s+/,
-    /\s+–\s+/,
-    /\s+—\s+/
-  ];
-
-  for (const separator of separators) {
-    const parts = text.split(separator);
-
-    if (parts.length !== 2) continue;
-
-    const start = parseSingleDate(parts[0], reference);
-
-    if (!start) continue;
-
-    const end = parseSingleDate(parts[1], start);
-
-    if (!end) continue;
-
-    return {
-      start,
-      end
-    };
-  }
-
-  return null;
-}
-
-
-function parseDateMessage(message, reference = getToday()) {
-  const range = parseDateRange(message, reference);
-
-  if (range) {
-    return {
-      type: "range",
-      start: range.start,
-      end: range.end
-    };
-  }
-
-  const expression = extractDateExpression(message);
-
-  const single = parseSingleDate(expression, reference);
-
-  if (single) {
-    return {
-      type: "single",
-      date: single
-    };
-  }
-
-  return null;
-}
-
-
-// ============================================================
-// 7. ROOM MANAGEMENT
-// ============================================================
-
-function detectRoom(message) {
-  const text = normalise(message);
-
-  if (
-    /\bfamily\b|\bsuite\b/.test(text)
-  ) {
-    return "family";
-  }
-
-  if (
-    /\bdeluxe\b|\bsignature\b/.test(text)
-  ) {
-    return "deluxe";
-  }
-
-  if (
-    /\bstandard\b/.test(text)
-  ) {
-    return "standard";
-  }
-
-  return null;
-}
-
-
-function getRoom(roomKey) {
-  return HOTEL.rooms[roomKey] || null;
-}
-
-
-function roomOptions() {
-  return (
-    "1. Standard Double — $140 per night\n" +
-    "2. Deluxe / Signature Double — $180 per night\n" +
-    "3. Family Suite — $250 per night"
-  );
-}
-
-
-// ============================================================
-// 8. GUEST MANAGEMENT
+// GUEST COUNT
 // ============================================================
 
 function parseGuests(message) {
-  const text = normalise(message);
+    const text = normalize(message);
 
-  // Examples:
-  // 2
-  // 2 guests
-  // 2 adults and 1 child
-  // 2 adults, 2 children and 1 infant
+    const match = text.match(
+        /\b(\d{1,2})\s*(?:guests?|people|persons?|adults?)?\b/
+    );
 
-  const adultsMatch = text.match(/(\d+)\s*adults?/);
-  const childrenMatch = text.match(/(\d+)\s*children?/);
-  const childMatch = text.match(/(\d+)\s*child\b/);
-  const infantsMatch = text.match(/(\d+)\s*infants?/);
-  const babyMatch = text.match(/(\d+)\s*babies?/);
+    if (!match) return null;
 
-  let adults = adultsMatch
-    ? Number(adultsMatch[1])
-    : null;
+    const number = Number(match[1]);
 
-  let children = childrenMatch
-    ? Number(childrenMatch[1])
-    : childMatch
-      ? Number(childMatch[1])
-      : 0;
+    if (number < 1 || number > 30) return null;
 
-  let infants = infantsMatch
-    ? Number(infantsMatch[1])
-    : babyMatch
-      ? Number(babyMatch[1])
-      : 0;
-
-  if (adults !== null) {
-    const total = adults + children + infants;
-
-    if (
-      adults < 0 ||
-      total < 1 ||
-      total > MAX_GUESTS
-    ) {
-      return null;
-    }
-
-    return {
-      adults,
-      children,
-      infants,
-      total
-    };
-  }
-
-  const simple = text.match(
-    /^(\d+)(?:\s*(?:guests?|people|persons?|pax))?$/
-  );
-
-  if (simple) {
-    const total = Number(simple[1]);
-
-    if (
-      total < 1 ||
-      total > MAX_GUESTS
-    ) {
-      return null;
-    }
-
-    return {
-      adults: total,
-      children: 0,
-      infants: 0,
-      total
-    };
-  }
-
-  return null;
+    return number;
 }
 
+// ============================================================
+// NAME VALIDATION
+// ============================================================
 
-function formatGuests(guests) {
-  if (!guests) return "";
+function parseName(message) {
+    let name = cleanText(message);
 
-  const parts = [];
-
-  if (guests.adults) {
-    parts.push(
-      guests.adults + " adult" +
-      (guests.adults === 1 ? "" : "s")
+    name = name.replace(
+        /^(my name is|i am|i'm|this is|name is)\s+/i,
+        ""
     );
-  }
 
-  if (guests.children) {
-    parts.push(
-      guests.children + " child" +
-      (guests.children === 1 ? "" : "ren")
-    );
-  }
+    if (name.length < 2 || name.length > 100) {
+        return null;
+    }
 
-  if (guests.infants) {
-    parts.push(
-      guests.infants + " infant" +
-      (guests.infants === 1 ? "" : "s")
-    );
-  }
+    if (
+        /\d/.test(name) ||
+        /[@#$%^*_=<>]/.test(name)
+    ) {
+        return null;
+    }
 
-  return parts.join(", ");
+    if (/^(yes|no|ok|okay|confirm|cancel)$/i.test(name)) {
+        return null;
+    }
+
+    return name;
 }
 
+// ============================================================
+// PHONE VALIDATION
+// ============================================================
+
+function parsePhone(message) {
+    const text = cleanText(message);
+
+    const digits = text.replace(/\D/g, "");
+
+    if (digits.length < 7 || digits.length > 15) {
+        return null;
+    }
+
+    if (!/^[+\d\s().-]+$/.test(text)) {
+        return null;
+    }
+
+    return text;
+}
 
 // ============================================================
-// 9. CUSTOMER INFORMATION VALIDATION
+// INTENT DETECTION
 // ============================================================
 
-function validName(value) {
-  const name = String(value || "").trim();
+function isAffirmative(message) {
+    return /^(yes|yes please|confirm|confirmed|correct|that's correct|that is correct|go ahead|proceed|okay|ok)$/i
+        .test(normalize(message));
+}
 
-  if (name.length < 3 || name.length > 100) {
+function isNegative(message) {
+    return /^(no|no thanks|cancel|stop|not now)$/i
+        .test(normalize(message));
+}
+
+function isGreeting(message) {
+    return /^(hi|hello|hey|good morning|good afternoon|good evening)$/i
+        .test(normalize(message));
+}
+
+function isBookingIntent(message) {
+    return /\b(book|booking|reserve|reservation|room|stay|accommodation)\b/i
+        .test(message);
+}
+
+// ============================================================
+// CORRECTION DETECTION
+// ============================================================
+
+function detectCorrection(message) {
+    const text = normalize(message);
+
+    if (
+        /\b(change|correct|update|replace|instead|actually)\b/.test(text)
+    ) {
+        return true;
+    }
+
     return false;
-  }
-
-  if (/\d/.test(name)) return false;
-
-  const words = name.split(/\s+/);
-
-  if (words.length < 2) return false;
-
-  return /^[a-zA-ZÀ-ÿ' -]+$/.test(name);
 }
-
-
-function validPhone(value) {
-  const phone = String(value || "").trim();
-
-  const digits = phone.replace(/\D/g, "");
-
-  return (
-    digits.length >= 7 &&
-    digits.length <= 15 &&
-    /^[+\d\s().-]+$/.test(phone)
-  );
-}
-
 
 // ============================================================
-// 10. BOOKING STATE
-// ============================================================
-
-function emptyState() {
-  return {
-    active: false,
-
-    stage: "idle",
-
-    checkIn: null,
-    checkOut: null,
-
-    room: null,
-
-    guests: null,
-
-    name: null,
-
-    phone: null,
-
-    awaiting: null,
-
-    confirmed: false,
-
-    requestReference: null
-  };
-}
-
-
-function encodeState(state) {
-  const data = Buffer
-    .from(JSON.stringify(state))
-    .toString("base64url");
-
-  return STATE_MARKER + data;
-}
-
-
-function decodeState(text) {
-  if (!text) return null;
-
-  const index = text.lastIndexOf(STATE_MARKER);
-
-  if (index === -1) return null;
-
-  const encoded = text
-    .slice(index + STATE_MARKER.length)
-    .split(/\s/)[0];
-
-  try {
-    const decoded = Buffer
-      .from(encoded, "base64url")
-      .toString("utf8");
-
-    const state = JSON.parse(decoded);
-
-    if (
-      !state ||
-      typeof state !== "object" ||
-      !Array.isArray(state) &&
-      typeof state.active !== "boolean"
-    ) {
-      return null;
-    }
-
-    return state;
-
-  } catch (_) {
-    return null;
-  }
-}
-
-
-function recoverState(history) {
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].role !== "bot") continue;
-
-    const state = decodeState(history[i].text);
-
-    if (state) {
-      return {
-        ...emptyState(),
-        ...state
-      };
-    }
-  }
-
-  return emptyState();
-}
-
-
-// ============================================================
-// 11. RESPONSE BUILDER
-// ============================================================
-
-function respond(reply, state, bookingConfirmed = false) {
-  return {
-    reply:
-      reply +
-      "\n\n" +
-      encodeState(state),
-
-    bookingConfirmed
-  };
-}
-
-
-// ============================================================
-// 12. BOOKING VALIDATION
-// ============================================================
-
-function validateBooking(state) {
-  if (!state.checkIn) return "dates";
-
-  if (!state.checkOut) return "checkout";
-
-  const checkIn = stringToDate(state.checkIn);
-
-  const checkOut = stringToDate(state.checkOut);
-
-  if (!checkIn || !checkOut) {
-    return "dates";
-  }
-
-  if (daysBetween(checkIn, checkOut) <= 0) {
-    return "invalid_dates";
-  }
-
-  if (!state.room || !getRoom(state.room)) {
-    return "room";
-  }
-
-  if (
-    !state.guests ||
-    !state.guests.total ||
-    state.guests.total > MAX_GUESTS
-  ) {
-    return "guests";
-  }
-
-  if (!validName(state.name)) {
-    return "name";
-  }
-
-  if (!validPhone(state.phone)) {
-    return "phone";
-  }
-
-  return null;
-}
-
-
-// ============================================================
-// 13. BOOKING SUMMARY
-// ============================================================
-
-function buildSummary(state) {
-  const room = getRoom(state.room);
-
-  const checkIn = stringToDate(state.checkIn);
-
-  const checkOut = stringToDate(state.checkOut);
-
-  const nights = daysBetween(checkIn, checkOut);
-
-  const total = room.price * nights;
-
-  return (
-    "Please review your booking request:\n\n" +
-
-    "HOTEL\n" +
-    HOTEL.name + "\n\n" +
-
-    "STAY DETAILS\n" +
-    "Check-in: " + formatDate(checkIn) + "\n" +
-    "Check-out: " + formatDate(checkOut) + "\n" +
-    "Duration: " + nights + " nights\n\n" +
-
-    "ROOM DETAILS\n" +
-    "Room: " + room.name + "\n" +
-    "Rate: " + money(room.price) + " per night\n" +
-    "Guests: " + formatGuests(state.guests) + "\n\n" +
-
-    "CUSTOMER DETAILS\n" +
-    "Name: " + state.name + "\n" +
-    "Phone/WhatsApp: " + state.phone + "\n\n" +
-
-    "PRICE SUMMARY\n" +
-    money(room.price) + " × " + nights + " nights\n" +
-    "TOTAL: " + money(total) + "\n\n" +
-
-    "Breakfast: Included\n" +
-    "Check-in time: " + HOTEL.checkInTime + "\n" +
-    "Check-out time: " + HOTEL.checkOutTime + "\n\n" +
-
-    "Would you like to submit this booking request?\n\n" +
-
-    "Please reply YES to proceed or NO to make changes."
-  );
-}
-
-
-// ============================================================
-// 14. CONVERSATION PROMPTS
-// ============================================================
-
-function askDates(state) {
-  state.stage = "dates";
-  state.awaiting = "dates";
-
-  return respond(
-    "Welcome to " + HOTEL.name + "!\n\n" +
-    "I'd be happy to assist you with your accommodation booking.\n\n" +
-    "What are your check-in and check-out dates?\n\n" +
-    "Example: 1 June to 5 June.",
-    state
-  );
-}
-
-
-function askCheckout(state) {
-  state.stage = "checkout";
-  state.awaiting = "checkout";
-
-  return respond(
-    "Thank you. What is your check-out date?",
-    state
-  );
-}
-
-
-function askRoom(state) {
-  state.stage = "room";
-  state.awaiting = "room";
-
-  return respond(
-    "Which room would you prefer?\n\n" +
-    roomOptions() +
-    "\n\nBreakfast is included in all room rates.",
-    state
-  );
-}
-
-
-function askGuests(state) {
-  state.stage = "guests";
-  state.awaiting = "guests";
-
-  return respond(
-    "How many guests will be staying?\n\n" +
-    "You can specify adults, children and infants.\n\n" +
-    "Example: 2 adults and 1 child.",
-    state
-  );
-}
-
-
-function askName(state) {
-  state.stage = "name";
-  state.awaiting = "name";
-
-  return respond(
-    "May I have the full name of the person making the booking?",
-    state
-  );
-}
-
-
-function askPhone(state) {
-  state.stage = "phone";
-  state.awaiting = "phone";
-
-  return respond(
-    "Please provide your phone number or WhatsApp number.",
-    state
-  );
-}
-
-
-function askCorrection(state) {
-  state.stage = "correction";
-  state.awaiting = "correction";
-
-  return respond(
-    "Certainly. Which information would you like to change?\n\n" +
-    "1. Dates\n" +
-    "2. Room\n" +
-    "3. Number of guests\n" +
-    "4. Full name\n" +
-    "5. Phone number",
-    state
-  );
-}
-
-
-// ============================================================
-// 15. DATE HANDLING
-// ============================================================
-
-function handleDates(message, state) {
-  const result = parseDateMessage(message);
-
-  if (!result) {
-    return respond(
-      "I couldn't understand those dates.\n\n" +
-      "Please enter dates in a format such as:\n" +
-      "1 June to 5 June\n" +
-      "01/06/2027 to 05/06/2027\n" +
-      "Tomorrow to Friday.",
-      state
-    );
-  }
-
-  if (result.type === "single") {
-    const checkIn = result.date;
-
-    if (checkIn < getToday()) {
-      return respond(
-        "That check-in date is in the past. Please provide a future date.",
-        state
-      );
-    }
-
-    state.checkIn = dateToString(checkIn);
-
-    state.checkOut = null;
-
-    state.confirmed = false;
-
-    return askCheckout(state);
-  }
-
-  const checkIn = result.start;
-
-  const checkOut = result.end;
-
-  if (checkIn < getToday()) {
-    return respond(
-      "Your check-in date is in the past. Please provide future dates.",
-      state
-    );
-  }
-
-  const nights = daysBetween(checkIn, checkOut);
-
-  if (nights <= 0) {
-    return respond(
-      "Your check-out date must be after your check-in date. Please try again.",
-      state
-    );
-  }
-
-  if (nights > 365) {
-    return respond(
-      "The requested stay is longer than 365 nights. Please contact reception for assistance.",
-      state
-    );
-  }
-
-  state.checkIn = dateToString(checkIn);
-
-  state.checkOut = dateToString(checkOut);
-
-  state.confirmed = false;
-
-  return askRoom(state);
-}
-
-
-function handleCheckout(message, state) {
-  const checkIn = stringToDate(state.checkIn);
-
-  if (!checkIn) {
-    return askDates(state);
-  }
-
-  const result = parseDateMessage(message, checkIn);
-
-  if (!result) {
-    return respond(
-      "I couldn't understand your check-out date. Please enter it again.",
-      state
-    );
-  }
-
-  const checkOut = result.type === "range"
-    ? result.end
-    : result.date;
-
-  if (daysBetween(checkIn, checkOut) <= 0) {
-    return respond(
-      "Your check-out date must be after your check-in date. Please try again.",
-      state
-    );
-  }
-
-  if (daysBetween(checkIn, checkOut) > 365) {
-    return respond(
-      "The requested stay is longer than 365 nights. Please contact reception.",
-      state
-    );
-  }
-
-  state.checkOut = dateToString(checkOut);
-
-  return askRoom(state);
-}
-
-
-// ============================================================
-// 16. FAQ SYSTEM
+// FAQ RESPONSES
 // ============================================================
 
 function answerFAQ(message) {
-  const text = normalise(message);
+    const text = normalize(message);
 
-  if (
-    /\b(price|prices|rate|rates|cost|costs)\b/.test(text)
-  ) {
-    return (
-      "Our room rates are:\n\n" +
-      "Standard Double: $140 per night\n" +
-      "Deluxe / Signature Double: $180 per night\n" +
-      "Family Suite: $250 per night\n\n" +
-      "Breakfast is included in all rates."
-    );
-  }
-
-  if (text.includes("breakfast")) {
-    return (
-      "Yes. Breakfast is included in all our room rates."
-    );
-  }
-
-  if (
-    text.includes("check-in") ||
-    text.includes("check in")
-  ) {
-    return (
-      "Our check-in time is " + HOTEL.checkInTime + "."
-    );
-  }
-
-  if (
-    text.includes("check-out") ||
-    text.includes("check out")
-  ) {
-    return (
-      "Our check-out time is " + HOTEL.checkOutTime + "."
-    );
-  }
-
-  if (
-    /\b(phone|telephone|contact|number)\b/.test(text)
-  ) {
-    return (
-      "You can contact " + HOTEL.name + " on:\n\n" +
-      "Phone: " + HOTEL.contact.phone + "\n" +
-      "Email: " + HOTEL.contact.email
-    );
-  }
-
-  if (text.includes("email")) {
-    return (
-      "Our email address is " + HOTEL.contact.email + "."
-    );
-  }
-
-  if (
-    /\b(pool|swimming|wifi|wi-fi|parking|address|location|airport|restaurant)\b/.test(text)
-  ) {
-    return (
-      "I don't currently have verified information about that.\n\n" +
-      "Please contact our reception team:\n" +
-      HOTEL.contact.phone + "\n" +
-      HOTEL.contact.email
-    );
-  }
-
-  return null;
-}
-
-
-// ============================================================
-// 17. INTENT DETECTION
-// ============================================================
-
-function isGreeting(message) {
-  return /^(hi|hello|hey|good morning|good afternoon|good evening)\b/i
-    .test(normalise(message));
-}
-
-
-function isBookingIntent(message) {
-  return /\b(book|booking|reserve|reservation|accommodation|stay|room)\b/i
-    .test(normalise(message));
-}
-
-
-function isYes(message) {
-  return /^(yes|yeah|yep|correct|confirm|confirmed|proceed|go ahead|submit|okay|ok)$/i
-    .test(normalise(message));
-}
-
-
-function isNo(message) {
-  return /^(no|nope|not correct|change|edit|modify)$/i
-    .test(normalise(message));
-}
-
-
-// ============================================================
-// 18. BOOKING CORRECTIONS
-// ============================================================
-
-function correctionField(message) {
-  const text = normalise(message);
-
-  if (
-    /\b(date|dates|check-in|check out|check-out)\b/.test(text) ||
-    text === "1"
-  ) {
-    return "dates";
-  }
-
-  if (
-    /\b(room|suite|standard|deluxe|signature)\b/.test(text) ||
-    text === "2"
-  ) {
-    return "room";
-  }
-
-  if (
-    /\b(guest|guests|people|adult|adults|child|children|infant)\b/.test(text) ||
-    text === "3"
-  ) {
-    return "guests";
-  }
-
-  if (
-    /\b(name)\b/.test(text) ||
-    text === "4"
-  ) {
-    return "name";
-  }
-
-  if (
-    /\b(phone|number|whatsapp|contact)\b/.test(text) ||
-    text === "5"
-  ) {
-    return "phone";
-  }
-
-  return null;
-}
-
-
-function handleCorrection(message, state) {
-  const field = correctionField(message);
-
-  if (!field) {
-    return respond(
-      "Please choose dates, room, guests, name or phone number.",
-      state
-    );
-  }
-
-  state.confirmed = false;
-
-  state.requestReference = null;
-
-  if (field === "dates") {
-    state.checkIn = null;
-    state.checkOut = null;
-
-    return askDates(state);
-  }
-
-  if (field === "room") {
-    state.room = null;
-
-    return askRoom(state);
-  }
-
-  if (field === "guests") {
-    state.guests = null;
-
-    return askGuests(state);
-  }
-
-  if (field === "name") {
-    state.name = null;
-
-    return askName(state);
-  }
-
-  if (field === "phone") {
-    state.phone = null;
-
-    return askPhone(state);
-  }
-}
-
-
-// ============================================================
-// 19. MAIN CHAT ENGINE
-// ============================================================
-
-function handleChat(message, history) {
-  const text = cleanMessage(message);
-
-  if (!text) {
-    const state = recoverState(history);
-
-    return respond(
-      "Please enter a message so I can assist you.",
-      state
-    );
-  }
-
-  const state = recoverState(history);
-
-  const input = normalise(text);
-
-  // ----------------------------------------------------------
-  // RESET / START NEW BOOKING
-  // ----------------------------------------------------------
-
-  if (
-    input === "start over" ||
-    input === "new booking" ||
-    input === "restart"
-  ) {
-    return askDates(emptyState());
-  }
-
-  // ----------------------------------------------------------
-  // GREETING
-  // ----------------------------------------------------------
-
-  if (isGreeting(text) && !state.active) {
-    return respond(
-      "Hello and welcome to " + HOTEL.name + "!\n\n" +
-      "How may I assist you today?\n\n" +
-      "I can help you with:\n" +
-      "• Room rates\n" +
-      "• Accommodation bookings\n" +
-      "• Check-in and check-out times\n" +
-      "• General hotel enquiries",
-      state
-    );
-  }
-
-  // ----------------------------------------------------------
-  // CONFIRMATION
-  // ----------------------------------------------------------
-
-  if (state.awaiting === "confirmation") {
-    if (isYes(text)) {
-      state.confirmed = true;
-
-      state.awaiting = null;
-
-      state.stage = "request_submitted";
-
-      return respond(
-        "Thank you! Your booking request has been submitted.\n\n" +
-
-        "IMPORTANT:\n" +
-        "This is a booking request, not a confirmed reservation.\n\n" +
-
-        "Room availability and final reservation details must " +
-        "still be verified by York Lodge reception.\n\n" +
-
-        "Please contact us if you require immediate assistance:\n\n" +
-
-        "Phone: " + HOTEL.contact.phone + "\n" +
-        "Email: " + HOTEL.contact.email,
-        state,
-        true
-      );
+    if (/\b(price|prices|rate|rates|cost|how much)\b/.test(text)) {
+        return (
+            "Here are our room rates per night:\n\n" +
+            "• Standard Double: $140\n" +
+            "• Deluxe / Signature Double: $180\n" +
+            "• Family Suite: $250\n\n" +
+            "Breakfast is included in all room rates."
+        );
     }
 
-    if (isNo(text)) {
-      return askCorrection(state);
+    if (/\b(breakfast|food|meal)\b/.test(text)) {
+        return "Breakfast is included in all our room rates.";
     }
 
-    return respond(
-      "Would you like to submit this booking request?\n\n" +
-      "Please reply YES to proceed or NO to make changes.",
-      state
+    if (/\b(check.?in|arrival time)\b/.test(text)) {
+        return `Our check-in time is ${HOTEL.checkInTime}.`;
+    }
+
+    if (/\b(check.?out|departure time)\b/.test(text)) {
+        return `Our check-out time is ${HOTEL.checkOutTime}.`;
+    }
+
+    if (/\b(phone|telephone|call|contact number|whatsapp)\b/.test(text)) {
+        return `You can contact York Lodge on ${HOTEL.phone}.`;
+    }
+
+    if (/\b(email|e-mail)\b/.test(text)) {
+        return `Our email address is ${HOTEL.email}.`;
+    }
+
+    if (/\b(location|address|where are you|directions)\b/.test(text)) {
+        return "For the lodge's exact location and directions, please contact our reception team on " +
+            HOTEL.phone + ".";
+    }
+
+    if (/\b(pool|swimming|wifi|wi-fi|parking|restaurant|airport|shuttle|amenities)\b/.test(text)) {
+        return "For the latest information about that facility or service, please contact York Lodge reception on " +
+            HOTEL.phone + ".";
+    }
+
+    return null;
+}
+
+// ============================================================
+// BOOKING CALCULATIONS
+// ============================================================
+
+function getBookingTotal(state) {
+    if (
+        !state.room ||
+        !state.checkIn ||
+        !state.checkOut
+    ) {
+        return null;
+    }
+
+    const room = HOTEL.rooms[state.room];
+
+    if (!room) return null;
+
+    const nights = daysBetween(
+        state.checkIn,
+        state.checkOut
     );
-  }
 
-  // ----------------------------------------------------------
-  // CORRECTIONS
-  // ----------------------------------------------------------
+    if (nights <= 0) return null;
 
-  if (state.awaiting === "correction") {
-    return handleCorrection(text, state);
-  }
+    return {
+        nights,
+        rate: room.price,
+        total: nights * room.price,
+        roomName: room.name
+    };
+}
 
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: DATES
-  // ----------------------------------------------------------
+// ============================================================
+// BOOKING VALIDATION
+// ============================================================
 
-  if (state.awaiting === "dates") {
-    return handleDates(text, state);
-  }
+function getMissingField(state) {
+    if (!state.checkIn) return "checkIn";
+    if (!state.checkOut) return "checkOut";
+    if (!state.room) return "room";
+    if (!state.guests) return "guests";
+    if (!state.name) return "name";
+    if (!state.phone) return "phone";
 
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: CHECKOUT
-  // ----------------------------------------------------------
+    return null;
+}
 
-  if (state.awaiting === "checkout") {
-    return handleCheckout(text, state);
-  }
+// ============================================================
+// CONVERSATION QUESTIONS
+// ============================================================
 
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: ROOM
-  // ----------------------------------------------------------
+function getQuestion(field) {
+    switch (field) {
+        case "checkIn":
+            return "What date would you like to check in?";
 
-  if (state.awaiting === "room") {
-    const room = detectRoom(text);
+        case "checkOut":
+            return "What date would you like to check out?";
 
-    if (!room) {
-      return respond(
-        "Please select one of the following rooms:\n\n" +
-        roomOptions(),
-        state
-      );
+        case "room":
+            return (
+                "Which room would you prefer?\n\n" +
+                "1. Standard Double — $140 per night\n" +
+                "2. Deluxe / Signature Double — $180 per night\n" +
+                "3. Family Suite — $250 per night\n\n" +
+                "Breakfast is included."
+            );
+
+        case "guests":
+            return "How many guests will be staying?";
+
+        case "name":
+            return "May I have your full name for the booking request?";
+
+        case "phone":
+            return "What is your phone or WhatsApp number?";
+
+        default:
+            return "How can I help you with your stay at York Lodge?";
+    }
+}
+
+// ============================================================
+// BOOKING SUMMARY
+// ============================================================
+
+function buildSummary(state) {
+    const details = getBookingTotal(state);
+
+    if (!details) {
+        return "I still need some booking information before preparing your summary.";
     }
 
-    state.room = room;
+    return (
+        "Please review your booking request:\n\n" +
 
-    return askGuests(state);
-  }
+        `Guest name: ${state.name}\n` +
+        `Contact number: ${state.phone}\n` +
+        `Room: ${details.roomName}\n` +
+        `Guests: ${state.guests}\n` +
+        `Check-in: ${formatDate(state.checkIn)}\n` +
+        `Check-out: ${formatDate(state.checkOut)}\n` +
+        `Duration: ${details.nights} night(s)\n` +
+        `Rate: ${formatMoney(details.rate)} per night\n` +
+        `Breakfast: Included\n` +
+        `Estimated total: ${formatMoney(details.total)}\n\n` +
 
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: GUESTS
-  // ----------------------------------------------------------
+        "Would you like me to submit this booking request to York Lodge?\n\n" +
+        "Please reply YES to proceed or NO to cancel."
+    );
+}
 
-  if (state.awaiting === "guests") {
+// ============================================================
+// MAIN CHAT ENGINE
+// ============================================================
+
+function processMessage(message, incomingState) {
+    const text = cleanText(message);
+
+    let state = sanitizeState(incomingState);
+
+    if (!text) {
+        return {
+            reply: "Please type a message so I can assist you.",
+            state
+        };
+    }
+
+    if (text.length > MAX_MESSAGE_LENGTH) {
+        return {
+            reply: "Your message is too long. Please shorten it and try again.",
+            state
+        };
+    }
+
+    const normalized = normalize(text);
+
+    // Restart conversation.
+    if (
+        /\b(start over|restart|new booking|clear booking)\b/i.test(normalized)
+    ) {
+        state = cloneEmptyState();
+
+        return {
+            reply: "Certainly. Let's start a new booking request.\n\n" +
+                getQuestion("checkIn"),
+            state
+        };
+    }
+
+    // Cancel current request.
+    if (isNegative(text) && state.stage !== "confirmation") {
+        return {
+            reply: "No problem. Your current booking request has not been submitted. " +
+                "You can continue whenever you're ready.",
+            state
+        };
+    }
+
+    // General greeting.
+    if (isGreeting(text) && !isBookingIntent(text)) {
+        return {
+            reply:
+                `Hello and welcome to ${HOTEL.name}!\n\n` +
+                "I can help you with room rates, booking requests, check-in times and general information.\n\n" +
+                "How may I assist you today?",
+            state
+        };
+    }
+
+    // FAQs.
+    const faq = answerFAQ(text);
+
+    if (faq && !isBookingIntent(text)) {
+        return {
+            reply: faq,
+            state
+        };
+    }
+
+    // Start a booking if necessary.
+    if (isBookingIntent(text) && !state.checkIn) {
+        state.stage = "checkIn";
+    }
+
+    // A submitted request cannot be silently changed.
+    if (state.requestSubmitted) {
+        if (/\b(new booking|another booking|start over)\b/i.test(text)) {
+            state = cloneEmptyState();
+
+            return {
+                reply: "Let's start another booking request.\n\n" +
+                    getQuestion("checkIn"),
+                state
+            };
+        }
+
+        return {
+            reply:
+                "Your booking request has already been submitted in this conversation. " +
+                "Please contact York Lodge directly on " + HOTEL.phone +
+                " for changes or confirmation of availability.",
+            state
+        };
+    }
+
+    // Handle changes to existing booking information.
+    const correction = detectCorrection(text);
+
+    if (correction) {
+        const room = parseRoom(text);
+
+        if (room) {
+            state.room = room;
+        }
+
+        const dates = parseDates(text, state);
+
+        if (dates.error) {
+            return {
+                reply: dates.error,
+                state
+            };
+        }
+
+        if (dates.found) {
+            state.checkIn = dates.checkIn;
+            state.checkOut = dates.checkOut;
+        }
+
+        const guests = parseGuests(text);
+
+        if (guests !== null) {
+            state.guests = guests;
+        }
+
+        const phone = parsePhone(text);
+
+        if (/\b(phone|number|contact)\b/i.test(text) && phone) {
+            state.phone = phone;
+        }
+
+        if (/\b(name)\b/i.test(text)) {
+            const name = parseName(
+                text.replace(/\b(change|correct|update|my|name|to)\b/gi, "")
+            );
+
+            if (name) state.name = name;
+        }
+
+        state.stage = getMissingField(state) || "confirmation";
+
+        if (state.stage === "confirmation") {
+            return {
+                reply: buildSummary(state),
+                state
+            };
+        }
+
+        return {
+            reply:
+                "I've updated the information you provided.\n\n" +
+                getQuestion(state.stage),
+            state
+        };
+    }
+
+    // Date information.
+    const dates = parseDates(text, state);
+
+    if (dates.error) {
+        return {
+            reply: dates.error,
+            state
+        };
+    }
+
+    if (dates.found) {
+        state.checkIn = dates.checkIn;
+        state.checkOut = dates.checkOut;
+    }
+
+    // Room selection.
+    const room = parseRoom(text);
+
+    if (room) {
+        state.room = room;
+    }
+
+    // Guest count.
     const guests = parseGuests(text);
 
-    if (!guests) {
-      return respond(
-        "Please enter the number of guests.\n\n" +
-        "For example:\n" +
-        "2 guests\n" +
-        "2 adults and 1 child.",
+    if (guests !== null) {
+        state.guests = guests;
+    }
+
+    // Name.
+    if (state.stage === "name" && !state.name) {
+        const name = parseName(text);
+
+        if (name) {
+            state.name = name;
+        }
+    }
+
+    // Phone.
+    if (state.stage === "phone" && !state.phone) {
+        const phone = parsePhone(text);
+
+        if (phone) {
+            state.phone = phone;
+        }
+    }
+
+    // Explicit phone number.
+    if (/\b(phone|whatsapp|contact number)\b/i.test(text)) {
+        const phone = parsePhone(text);
+
+        if (phone) {
+            state.phone = phone;
+        }
+    }
+
+    // If all fields are complete, show summary.
+    const missing = getMissingField(state);
+
+    if (!missing) {
+        state.stage = "confirmation";
+
+        return {
+            reply: buildSummary(state),
+            state
+        };
+    }
+
+    state.stage = missing;
+
+    // Confirmation response.
+    if (state.stage === "confirmation") {
+        if (isAffirmative(text)) {
+            state.requestSubmitted = true;
+            state.stage = "complete";
+
+            return {
+                reply:
+                    "Thank you, " + state.name + ".\n\n" +
+                    "Your booking request has been recorded in this conversation.\n\n" +
+                    "Please note: this is a booking request, not a confirmed reservation. " +
+                    "York Lodge must verify room availability and confirm your reservation.\n\n" +
+                    "Please contact reception on " + HOTEL.phone +
+                    " or email " + HOTEL.email +
+                    " for confirmation.\n\n" +
+                    "Thank you for choosing York Lodge!",
+                state
+            };
+        }
+
+        if (isNegative(text)) {
+            return {
+                reply:
+                    "No problem. Your booking request has not been submitted. " +
+                    "You can tell me which details you'd like to change.",
+                state
+            };
+        }
+    }
+
+    // Ask for the next missing field.
+    return {
+        reply: getQuestion(missing),
         state
-      );
-    }
-
-    state.guests = guests;
-
-    return askName(state);
-  }
-
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: NAME
-  // ----------------------------------------------------------
-
-  if (state.awaiting === "name") {
-    if (!validName(text)) {
-      return respond(
-        "Please enter the guest's full name using at least a first and last name.",
-        state
-      );
-    }
-
-    state.name = text;
-
-    return askPhone(state);
-  }
-
-  // ----------------------------------------------------------
-  // ACTIVE BOOKING: PHONE
-  // ----------------------------------------------------------
-
-  if (state.awaiting === "phone") {
-    if (!validPhone(text)) {
-      return respond(
-        "Please enter a valid phone or WhatsApp number.",
-        state
-      );
-    }
-
-    state.phone = text;
-
-    const missing = validateBooking(state);
-
-    if (missing) {
-      return askForMissingInformation(state, missing);
-    }
-
-    state.stage = "confirmation";
-
-    state.awaiting = "confirmation";
-
-    return respond(
-      buildSummary(state),
-      state
-    );
-  }
-
-  // ----------------------------------------------------------
-  // FAQ
-  // ----------------------------------------------------------
-
-  const faqAnswer = answerFAQ(text);
-
-  if (faqAnswer) {
-    return respond(faqAnswer, state);
-  }
-
-  // ----------------------------------------------------------
-  // NEW BOOKING
-  // ----------------------------------------------------------
-
-  if (isBookingIntent(text)) {
-    const newState = emptyState();
-
-    newState.active = true;
-
-    // Allow a date range in the initial booking message.
-    const dates = parseDateMessage(text);
-
-    if (dates) {
-      return handleDates(text, newState);
-    }
-
-    return askDates(newState);
-  }
-
-  // ----------------------------------------------------------
-  // GENERAL FALLBACK
-  // ----------------------------------------------------------
-
-  return respond(
-    "Thank you for contacting " + HOTEL.name + ".\n\n" +
-    "I can help you with room rates, accommodation bookings, " +
-    "breakfast information and check-in/check-out times.\n\n" +
-    "For direct assistance:\n" +
-    HOTEL.contact.phone,
-    state
-  );
+    };
 }
 
-
 // ============================================================
-// 20. MISSING INFORMATION HANDLER
-// ============================================================
-
-function askForMissingInformation(state, missing) {
-  switch (missing) {
-    case "dates":
-      return askDates(state);
-
-    case "checkout":
-      return askCheckout(state);
-
-    case "invalid_dates":
-      return respond(
-        "Please provide a valid check-out date after your check-in date.",
-        state
-      );
-
-    case "room":
-      return askRoom(state);
-
-    case "guests":
-      return askGuests(state);
-
-    case "name":
-      return askName(state);
-
-    case "phone":
-      return askPhone(state);
-
-    default:
-      return askDates(state);
-  }
-}
-
-
-// ============================================================
-// 21. HISTORY VALIDATION
+// VERCEL API HANDLER
 // ============================================================
 
-function sanitiseHistory(history) {
-  if (!Array.isArray(history)) {
-    return [];
-  }
+module.exports = function handler(req, res) {
+    res.setHeader("Cache-Control", "no-store");
 
-  return history
-    .slice(-MAX_HISTORY)
-    .filter(item =>
-      item &&
-      typeof item.text === "string" &&
-      ["user", "bot"].includes(item.role)
-    )
-    .map(item => ({
-      role: item.role,
-      text: item.text.slice(0, MAX_MESSAGE_LENGTH + 10000)
-    }));
-}
-
-
-// ============================================================
-// 22. VERCEL SERVERLESS HANDLER
-// ============================================================
-
-module.exports = async function handler(req, res) {
-  try {
     if (req.method !== "POST") {
-      return jsonResponse(res, {
-        reply: "Method not supported. Please use POST.",
-        bookingConfirmed: false
-      });
+        res.setHeader("Allow", "POST");
+
+        return res.status(405).json({
+            error: "Method not allowed. Use POST."
+        });
     }
 
-    const body = req.body || {};
+    try {
+        const body = req.body || {};
 
-    if (
-      !body ||
-      typeof body !== "object" ||
-      Array.isArray(body)
-    ) {
-      return jsonResponse(res, {
-        reply: "Invalid request.",
-        bookingConfirmed: false
-      });
+        if (
+            typeof body.message !== "string" ||
+            !body.message.trim()
+        ) {
+            return res.status(400).json({
+                error: "A valid message is required."
+            });
+        }
+
+        const result = processMessage(
+            body.message,
+            body.bookingState
+        );
+
+        return res.status(200).json({
+            reply: result.reply,
+
+            // True means the guest accepted/submitted a request.
+            // It does NOT mean the hotel confirmed availability.
+            requestSubmitted: result.state.requestSubmitted,
+
+            // Actual confirmation requires a hotel booking system.
+            reservationConfirmed: false,
+
+            // Structured state is separate from customer-facing text.
+            bookingState: result.state
+        });
+
+    } catch (error) {
+        console.error("York Lodge chatbot error:", error);
+
+        return res.status(500).json({
+            error: "Something went wrong. Please try again or contact York Lodge.",
+            reply: "I'm sorry, something went wrong. Please try again or contact York Lodge on " +
+                HOTEL.phone + "."
+        });
     }
-
-    if (typeof body.message !== "string") {
-      return jsonResponse(res, {
-        reply: "Please provide a valid message.",
-        bookingConfirmed: false
-      });
-    }
-
-    const history = sanitiseHistory(body.history);
-
-    const result = handleChat(
-      body.message,
-      history
-    );
-
-    return jsonResponse(res, result);
-
-  } catch (error) {
-    console.error("York Lodge chatbot error:", error);
-
-    return jsonResponse(res, {
-      reply:
-        "I'm sorry, something went wrong. " +
-        "Please try again or contact York Lodge reception on " +
-        HOTEL.contact.phone + ".",
-
-      bookingConfirmed: false
-    });
-  }
 };
-
-
-// ============================================================
-// END OF YORK LODGE CHATBOT
-// ============================================================

@@ -1,31 +1,1899 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>York Lodge | Bed & Breakfast Harare</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>York Lodge | Old World Charm in the Heart of Harare</title>
+
+<meta name="description" content="Discover York Lodge, a boutique accommodation experience in Harare, Zimbabwe. Explore our rooms, hospitality and accommodation rates.">
+<meta name="theme-color" content="#1A3C34">
+
+<meta property="og:title" content="York Lodge | Harare">
+<meta property="og:description" content="Old World Charm in the Heart of Harare.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
-body{margin:0;font-family:Georgia,serif;background:#F7F3E8;color:#1A3C34}
-header{background:#1A3C34;color:#F7F3E8;padding:60px 20px;text-align:center}
-header h1{font-size:48px;letter-spacing:3px;margin:0}
-header p{color:#C5A572;font-size:20px;font-style:italic}
-.hero{padding:40px 20px;max-width:900px;margin:auto;text-align:center}
-.cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin:30px 0}
-.card{background:white;border:1px solid #C5A572;border-radius:12px;padding:25px;width:250px}
-.card h3{color:#1A3C34}.price{font-size:28px;color:#C5A572;font-weight:bold}
-.btn{background:#1A3C34;color:white;padding:14px 30px;border:none;border-radius:30px;font-size:18px;cursor:pointer}
-footer{background:#1A3C34;color:#F7F3E8;padding:20px;text-align:center}
-</style></head>
+:root {
+    --green: #1A3C34;
+    --gold: #C5A572;
+    --cream: #F7F3E8;
+    --white: #FFFFFF;
+    --dark: #1A1A1A;
+    --heading: "Playfair Display", Georgia, serif;
+    --body: "Inter", sans-serif;
+    --container: 1200px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+}
+
+body {
+    font-family: var(--body);
+    color: var(--dark);
+    background: var(--white);
+    line-height: 1.7;
+    overflow-x: hidden;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font: inherit;
+}
+
+img {
+    width: 100%;
+    display: block;
+}
+
+.container {
+    width: min(90%, var(--container));
+    margin: auto;
+}
+
+.section {
+    padding: 110px 0;
+}
+
+.eyebrow {
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 17px;
+}
+
+.section-title {
+    font-family: var(--heading);
+    font-size: clamp(36px, 5vw, 55px);
+    line-height: 1.2;
+    font-weight: 500;
+    color: var(--green);
+}
+
+.section-description {
+    max-width: 620px;
+    margin-top: 18px;
+    color: #555;
+    font-size: 15px;
+}
+
+.center {
+    text-align: center;
+}
+
+.center .section-description {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* BUTTONS */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 27px;
+    background: var(--green);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid var(--green);
+    transition: .3s;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--dark);
+    transform: translateY(-2px);
+}
+
+.btn-gold {
+    background: var(--gold);
+    color: var(--dark);
+    border-color: var(--gold);
+}
+
+.btn-outline {
+    background: transparent;
+    border-color: var(--white);
+    color: var(--white);
+}
+
+.btn-outline:hover {
+    background: var(--white);
+    color: var(--green);
+    border-color: var(--white);
+}
+
+/* TOP BAR */
+
+.topbar {
+    background: var(--green);
+    color: var(--white);
+    font-size: 11px;
+    padding: 10px 0;
+}
+
+.topbar-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.top-contact {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.top-contact a {
+    opacity: .9;
+}
+
+.top-contact a:hover {
+    color: var(--gold);
+}
+
+.top-book {
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* NAVIGATION */
+
+.navbar {
+    position: absolute;
+    top: 39px;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    transition: .35s;
+    border-bottom: 1px solid rgba(255,255,255,.18);
+}
+
+.navbar.scrolled {
+    position: fixed;
+    top: 0;
+    background: var(--green);
+    box-shadow: 0 5px 25px rgba(0,0,0,.15);
+}
+
+.nav-inner {
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    font-family: var(--heading);
+    color: var(--white);
+    font-size: 32px;
+    line-height: 1;
+}
+
+.logo span {
+    display: block;
+    color: var(--gold);
+    font-family: var(--body);
+    font-size: 9px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-top: 9px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    list-style: none;
+}
+
+.nav-links a {
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    transition: .3s;
+}
+
+.nav-links a:hover {
+    color: var(--gold);
+}
+
+.nav-cta {
+    background: var(--gold);
+    color: var(--dark) !important;
+    padding: 13px 20px;
+}
+
+.menu-toggle {
+    display: none;
+    border: 0;
+    background: transparent;
+    color: white;
+    font-size: 29px;
+    cursor: pointer;
+}
+
+/* HERO */
+
+.hero {
+    min-height: 760px;
+    height: 100vh;
+    max-height: 950px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: white;
+    background:
+        linear-gradient(rgba(0,0,0,.47), rgba(0,0,0,.58)),
+        url("https://images.unsplash.com/photo-1566073771259-6a8506099945?w=2200&q=85") center/cover no-repeat;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    width: min(90%, 1000px);
+    margin: auto;
+    text-align: center;
+    padding-top: 100px;
+    animation: heroIn 1.2s ease both;
+}
+
+.hero-label {
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-family: var(--heading);
+    font-size: clamp(46px, 7vw, 88px);
+    font-weight: 400;
+    line-height: 1.12;
+    max-width: 950px;
+    margin: auto;
+}
+
+.hero p {
+    margin: 28px auto 35px;
+    font-size: 14px;
+    letter-spacing: 2px;
+    max-width: 600px;
+}
+
+.hero-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.scroll-indicator {
+    position: absolute;
+    bottom: 35px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: white;
+    text-align: center;
+}
+
+.scroll-indicator::after {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 35px;
+    background: var(--gold);
+    margin: 12px auto 0;
+}
+
+@keyframes heroIn {
+    from {opacity:0; transform:translateY(25px);}
+    to {opacity:1; transform:translateY(0);}
+}
+
+/* TRUST STRIP */
+
+.trust-strip {
+    background: var(--cream);
+    padding: 27px 0;
+}
+
+.trust-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    text-align: center;
+}
+
+.trust-item {
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 600;
+    color: var(--green);
+    border-right: 1px solid rgba(26,60,52,.15);
+}
+
+.trust-item:last-child {
+    border: none;
+}
+
+.trust-item span {
+    color: var(--gold);
+    font-size: 17px;
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* ABOUT */
+
+.about-grid {
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    gap: 85px;
+    align-items: center;
+}
+
+.about-image {
+    position: relative;
+    padding: 0 25px 25px 0;
+}
+
+.about-image img {
+    height: 570px;
+    object-fit: cover;
+}
+
+.about-image::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 75%;
+    height: 75%;
+    border: 1px solid var(--gold);
+    z-index: -1;
+}
+
+.about-text p {
+    margin-top: 22px;
+    font-size: 14px;
+    color: #555;
+}
+
+.about-highlights {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid #ddd;
+}
+
+.highlight strong {
+    display: block;
+    font-family: var(--heading);
+    font-size: 21px;
+    color: var(--green);
+}
+
+.highlight span {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #777;
+}
+
+/* ROOMS */
+
+.rooms-section {
+    background: var(--cream);
+}
+
+.rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 27px;
+    margin-top: 55px;
+}
+
+.room-card {
+    background: white;
+    position: relative;
+    transition: .4s;
+}
+
+.room-card:hover {
+    transform: translateY(-9px);
+    box-shadow: 0 20px 45px rgba(0,0,0,.10);
+}
+
+.room-image {
+    height: 280px;
+    overflow: hidden;
+    position: relative;
+}
+
+.room-image img {
+    height: 100%;
+    object-fit: cover;
+    transition: .6s;
+}
+
+.room-card:hover .room-image img {
+    transform: scale(1.07);
+}
+
+.room-badge {
+    position: absolute;
+    top: 17px;
+    left: 17px;
+    background: var(--gold);
+    color: var(--dark);
+    padding: 8px 13px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.room-content {
+    padding: 28px;
+}
+
+.room-title {
+    font-family: var(--heading);
+    font-size: 25px;
+    color: var(--green);
+}
+
+.room-price {
+    margin-top: 13px;
+    color: var(--gold);
+    font-family: var(--heading);
+    font-size: 30px;
+}
+
+.room-price small {
+    color: #777;
+    font-family: var(--body);
+    font-size: 11px;
+}
+
+.room-content p {
+    font-size: 13px;
+    color: #666;
+    margin: 15px 0 20px;
+}
+
+.room-amenities {
+    display: flex;
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+    font-size: 10px;
+    color: #555;
+    flex-wrap: wrap;
+}
+
+.room-content .btn {
+    width: 100%;
+    margin-top: 23px;
+}
+
+.rate-note {
+    margin-top: 30px;
+    font-size: 12px;
+    color: #666;
+}
+
+/* GALLERY */
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: 1.2fr .8fr .8fr;
+    grid-template-rows: 230px 230px;
+    gap: 14px;
+    margin-top: 50px;
+}
+
+.gallery-item {
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+}
+
+.gallery-item:first-child {
+    grid-row: span 2;
+}
+
+.gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: .5s;
+}
+
+.gallery-item:hover img {
+    transform: scale(1.08);
+}
+
+.gallery-item::after {
+    content: "VIEW PHOTO +";
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    color: white;
+    font-size: 10px;
+    letter-spacing: 2px;
+    opacity: 0;
+    transition: .3s;
+}
+
+.gallery-item:hover::after {
+    opacity: 1;
+}
+
+.lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.95);
+    z-index: 3000;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+}
+
+.lightbox.active {
+    display: flex;
+}
+
+.lightbox img {
+    max-width: 90%;
+    max-height: 85vh;
+    object-fit: contain;
+    width: auto;
+}
+
+.lightbox-close,
+.lightbox-prev,
+.lightbox-next {
+    position: absolute;
+    color: white;
+    background: transparent;
+    border: 0;
+    font-size: 38px;
+    cursor: pointer;
+    padding: 15px;
+}
+
+.lightbox-close {
+    top: 15px;
+    right: 25px;
+}
+
+.lightbox-prev {
+    left: 15px;
+}
+
+.lightbox-next {
+    right: 15px;
+}
+
+/* AMENITIES */
+
+.amenities-section {
+    background: var(--green);
+    color: white;
+}
+
+.amenities-section .section-title {
+    color: white;
+}
+
+.amenities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,.18);
+    margin-top: 55px;
+}
+
+.amenity {
+    text-align: center;
+    padding: 40px 20px;
+    background: var(--green);
+    transition: .3s;
+}
+
+.amenity:hover {
+    background: rgba(197,165,114,.12);
+}
+
+.amenity-icon {
+    font-size: 30px;
+    color: var(--gold);
+    margin-bottom: 17px;
+}
+
+.amenity h3 {
+    font-family: var(--heading);
+    font-size: 23px;
+    font-weight: 400;
+}
+
+.amenity p {
+    color: rgba(255,255,255,.7);
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* TESTIMONIALS */
+
+.testimonials-section {
+    background: var(--cream);
+}
+
+.testimonial-wrap {
+    max-width: 850px;
+    margin: 55px auto 0;
+    text-align: center;
+}
+
+.testimonial {
+    display: none;
+    animation: heroIn .5s ease;
+}
+
+.testimonial.active {
+    display: block;
+}
+
+.quote-mark {
+    font-family: var(--heading);
+    color: var(--gold);
+    font-size: 75px;
+    line-height: 1;
+}
+
+.testimonial blockquote {
+    font-family: var(--heading);
+    font-size: clamp(23px, 3vw, 34px);
+    line-height: 1.5;
+    color: var(--green);
+}
+
+.testimonial cite {
+    display: block;
+    margin-top: 25px;
+    color: #777;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-style: normal;
+}
+
+.testimonial-controls {
+    margin-top: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+}
+
+.testimonial-controls button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--gold);
+    color: var(--green);
+    background: transparent;
+    cursor: pointer;
+}
+
+/* LOCATION */
+
+.location-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+}
+
+.map-placeholder {
+    min-height: 390px;
+    background:
+        linear-gradient(rgba(26,60,52,.55),rgba(26,60,52,.55)),
+        url("https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1000&q=80") center/cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    text-align: center;
+    padding: 30px;
+}
+
+.map-placeholder h3 {
+    font-family: var(--heading);
+    font-size: 32px;
+}
+
+.location-info p {
+    margin-top: 20px;
+    color: #666;
+    font-size: 14px;
+}
+
+.contact-line {
+    margin-top: 25px;
+    padding: 15px 0;
+    border-bottom: 1px solid #ddd;
+    color: var(--green);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+/* CONTACT CTA */
+
+.contact-section {
+    background:
+        linear-gradient(rgba(26,60,52,.91),rgba(26,60,52,.94)),
+        url("https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1800&q=80") center/cover;
+    color: white;
+    text-align: center;
+}
+
+.contact-section .section-title {
+    color: white;
+    max-width: 750px;
+    margin: auto;
+}
+
+.contact-section p {
+    margin: 20px auto 30px;
+    max-width: 600px;
+    color: rgba(255,255,255,.8);
+    font-size: 14px;
+}
+
+.contact-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+/* FOOTER */
+
+footer {
+    background: var(--green);
+    color: white;
+    padding: 75px 0 25px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 70px;
+    padding-bottom: 55px;
+}
+
+.footer-brand p {
+    color: rgba(255,255,255,.7);
+    font-size: 13px;
+    margin-top: 20px;
+    max-width: 330px;
+}
+
+footer h3 {
+    font-family: var(--heading);
+    color: var(--gold);
+    font-size: 23px;
+    margin-bottom: 20px;
+}
+
+.footer-links {
+    list-style: none;
+}
+
+.footer-links li {
+    margin: 11px 0;
+    font-size: 12px;
+    color: rgba(255,255,255,.75);
+}
+
+.footer-links a:hover {
+    color: var(--gold);
+}
+
+.footer-bottom {
+    border-top: 1px solid rgba(255,255,255,.15);
+    padding-top: 25px;
+    text-align: center;
+    color: rgba(255,255,255,.6);
+    font-size: 11px;
+}
+
+/* ANIMATIONS */
+
+.reveal {
+    opacity: 0;
+    transform: translateY(25px);
+    transition: opacity .8s ease, transform .8s ease;
+}
+
+.reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 900px) {
+
+    .nav-links {
+        gap: 17px;
+    }
+
+    .about-grid {
+        gap: 40px;
+    }
+
+    .rooms-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .footer-grid {
+        gap: 35px;
+    }
+}
+
+@media(max-width: 700px) {
+
+    .section {
+        padding: 75px 0;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    .navbar {
+        top: 0;
+        position: absolute;
+    }
+
+    .nav-inner {
+        min-height: 78px;
+    }
+
+    .logo {
+        font-size: 27px;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .nav-links {
+        position: absolute;
+        top: 78px;
+        left: 0;
+        width: 100%;
+        background: var(--green);
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 15px 5% 25px;
+    }
+
+    .nav-links.open {
+        display: flex;
+    }
+
+    .nav-links li a {
+        display: block;
+        padding: 15px 0;
+        border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+
+    .nav-cta {
+        display: inline-block !important;
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .hero {
+        min-height: 700px;
+        height: 90vh;
+    }
+
+    .hero-content {
+        padding-top: 80px;
+    }
+
+    .hero h1 {
+        font-size: clamp(43px, 11vw, 62px);
+    }
+
+    .hero p {
+        font-size: 12px;
+        line-height: 2;
+    }
+
+    .trust-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 25px 10px;
+    }
+
+    .trust-item:nth-child(2) {
+        border-right: none;
+    }
+
+    .about-grid,
+    .location-grid {
+        grid-template-columns: 1fr;
+        gap: 45px;
+    }
+
+    .about-image img {
+        height: 400px;
+    }
+
+    .about-highlights {
+        gap: 8px;
+    }
+
+    .highlight strong {
+        font-size: 18px;
+    }
+
+    .highlight span {
+        font-size: 9px;
+    }
+
+    .rooms-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .room-image {
+        height: 260px;
+    }
+
+    .gallery-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 250px 180px 180px;
+    }
+
+    .gallery-item:first-child {
+        grid-column: span 2;
+        grid-row: auto;
+    }
+
+    .amenities-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .amenity {
+        padding: 30px 12px;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 40px 25px;
+    }
+
+    .footer-brand {
+        grid-column: span 2;
+    }
+
+    .lightbox {
+        padding: 15px;
+    }
+
+    .lightbox img {
+        max-width: 85%;
+    }
+
+    .lightbox-prev {
+        left: 0;
+    }
+
+    .lightbox-next {
+        right: 0;
+    }
+}
+
+@media(max-width: 380px) {
+    .hero-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .hero-buttons .btn {
+        width: 220px;
+    }
+
+    .amenities-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+
+    .reveal {
+        opacity: 1;
+        transform: none;
+    }
+}
+</style>
+</head>
+
 <body>
-<header><h1>YORK LODGE</h1><p>Old World Charm in the Heart of Harare</p><p style="color:white;font-size:16px">1 York Avenue, Newlands, Harare • 5 mins from City Centre • 15 mins from Airport</p></header>
-<div class="hero">
-<h2>21 Elegant Rooms in a Lush Garden Oasis</h2>
-<p>Private verandas, 2 outdoor pools, free breakfast, free WiFi. Your home-away-from-home in Harare.</p>
-<div class="cards">
-<div class="card"><h3>Standard Double</h3><div class="price">$140 / night</div><p>Private veranda, en-suite, WiFi, breakfast included.</p></div>
-<div class="card"><h3>Deluxe / Signature</h3><div class="price">$180 / night</div><p>Four-poster bed, freestanding bath, veranda, breakfast included.</p></div>
-<div class="card"><h3>Family Suite</h3><div class="price">$250 / night</div><p>Lounge + kitchenette, sleeps 3, veranda, breakfast included.</p></div>
+
+<!-- TOP BAR -->
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <div class="top-contact">
+            <a href="tel:+263719411541">☎ +263 719 411541</a>
+            <a href="mailto:admin@yorklodge.co.zw">✉ admin@yorklodge.co.zw</a>
+        </div>
+        <a href="#contact" class="top-book">BOOK YOUR STAY →</a>
+    </div>
 </div>
-<p>Check-in 2:00 PM • Check-out 10:00 AM • 📞 +263 719 411541 • ✉️ admin@yorklodge.co.zw</p>
-<button class="btn" onclick="document.getElementById('york-chat-btn').click()">Chat with Receptionist →</button>
+
+<!-- NAVIGATION -->
+
+<nav class="navbar" id="navbar">
+    <div class="container nav-inner">
+
+        <a href="#home" class="logo">
+            York Lodge
+            <span>Harare · Zimbabwe</span>
+        </a>
+
+        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navLinks">
+            ☰
+        </button>
+
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#rooms">Rooms</a></li>
+            <li><a href="#gallery">Gallery</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#contact">Contact</a></li>
+            <li><a href="#contact" class="nav-cta">Enquire Now</a></li>
+        </ul>
+
+    </div>
+</nav>
+
+<!-- HERO -->
+
+<header class="hero" id="home">
+
+    <div class="hero-content">
+
+        <div class="hero-label">Welcome to York Lodge</div>
+
+        <h1>Old World Charm in the Heart of Harare</h1>
+
+        <p>BOUTIQUE HOSPITALITY &nbsp; • &nbsp; BREAKFAST INCLUDED &nbsp; • &nbsp; A WARM WELCOME</p>
+
+        <div class="hero-buttons">
+            <a href="#contact" class="btn btn-gold">Check Availability</a>
+            <a href="#rooms" class="btn btn-outline">Discover Our Rooms</a>
+        </div>
+
+    </div>
+
+    <div class="scroll-indicator">DISCOVER</div>
+
+</header>
+
+<!-- TRUST STRIP -->
+
+<section class="trust-strip">
+    <div class="container trust-grid">
+
+        <div class="trust-item">
+            <span>✦</span>
+            Boutique Hospitality
+        </div>
+
+        <div class="trust-item">
+            <span>✦</span>
+            Breakfast Included
+        </div>
+
+        <div class="trust-item">
+            <span>✦</span>
+            Warm Hospitality
+        </div>
+
+        <div class="trust-item">
+            <span>✦</span>
+            2:00 PM Check-in
+        </div>
+
+    </div>
+</section>
+
+<!-- ABOUT -->
+
+<section class="section" id="about">
+    <div class="container about-grid">
+
+        <div class="about-image reveal">
+            <img
+                src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1100&q=85"
+                alt="Beautiful boutique hospitality surroundings"
+                loading="lazy">
+        </div>
+
+        <div class="about-text reveal">
+
+            <div class="eyebrow">The York Lodge Experience</div>
+
+            <h2 class="section-title">Discover the Charm of York Lodge</h2>
+
+            <p>
+                Welcome to York Lodge, where thoughtful hospitality
+                meets an atmosphere of comfort and tranquillity in
+                the heart of Harare.
+            </p>
+
+            <p>
+                Whether visiting for business or leisure, discover
+                accommodation designed to make your stay comfortable,
+                relaxing and memorable.
+            </p>
+
+            <p>
+                Enjoy a welcoming environment, comfortable rooms
+                and the simple pleasure of a peaceful stay.
+            </p>
+
+            <div class="about-highlights">
+
+                <div class="highlight">
+                    <strong>Comfort</strong>
+                    <span>Thoughtfully Designed</span>
+                </div>
+
+                <div class="highlight">
+                    <strong>Warmth</strong>
+                    <span>Personal Hospitality</span>
+                </div>
+
+                <div class="highlight">
+                    <strong>Quality</strong>
+                    <span>Memorable Stays</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- ROOMS -->
+
+<section class="section rooms-section" id="rooms">
+
+    <div class="container">
+
+        <div class="center reveal">
+            <div class="eyebrow">Accommodation</div>
+            <h2 class="section-title">Exceptional Comfort,<br>Thoughtfully Designed</h2>
+
+            <p class="section-description">
+                Discover accommodation designed to make every stay
+                comfortable and memorable.
+            </p>
+        </div>
+
+        <div class="rooms-grid">
+
+            <!-- STANDARD -->
+
+            <article class="room-card reveal">
+
+                <div class="room-image">
+                    <img
+                        src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=900&q=85"
+                        alt="Comfortable double bedroom"
+                        loading="lazy">
+                </div>
+
+                <div class="room-content">
+
+                    <h3 class="room-title">Standard Double</h3>
+
+                    <div class="room-price">
+                        $140 <small>/ night</small>
+                    </div>
+
+                    <p>
+                        Comfortable double accommodation with breakfast included.
+                    </p>
+
+                    <div class="room-amenities">
+                        <span>✦ Double Bed</span>
+                        <span>✦ Breakfast</span>
+                        <span>✦ Comfort</span>
+                    </div>
+
+                    <a href="#contact" class="btn">Enquire About This Room</a>
+
+                </div>
+            </article>
+
+            <!-- DELUXE -->
+
+            <article class="room-card reveal">
+
+                <div class="room-image">
+
+                    <img
+                        src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=900&q=85"
+                        alt="Elegant luxury bedroom"
+                        loading="lazy">
+
+                    <div class="room-badge">Most Popular</div>
+
+                </div>
+
+                <div class="room-content">
+
+                    <h3 class="room-title">Deluxe / Signature Double</h3>
+
+                    <div class="room-price">
+                        $180 <small>/ night</small>
+                    </div>
+
+                    <p>
+                        An elevated accommodation experience with refined comfort.
+                    </p>
+
+                    <div class="room-amenities">
+                        <span>✦ Double Bed</span>
+                        <span>✦ Breakfast</span>
+                        <span>✦ Comfort</span>
+                    </div>
+
+                    <a href="#contact" class="btn">Enquire About This Room</a>
+
+                </div>
+            </article>
+
+            <!-- FAMILY -->
+
+            <article class="room-card reveal">
+
+                <div class="room-image">
+
+                    <img
+                        src="https://images.unsplash.com/photo-1590490360182-c33d57733427?w=900&q=85"
+                        alt="Spacious family accommodation"
+                        loading="lazy">
+
+                    <div class="room-badge">Best for Families</div>
+
+                </div>
+
+                <div class="room-content">
+
+                    <h3 class="room-title">Family Suite</h3>
+
+                    <div class="room-price">
+                        $250 <small>/ night</small>
+                    </div>
+
+                    <p>
+                        Spacious accommodation designed for a comfortable family stay.
+                    </p>
+
+                    <div class="room-amenities">
+                        <span>✦ Spacious</span>
+                        <span>✦ Breakfast</span>
+                        <span>✦ Comfort</span>
+                    </div>
+
+                    <a href="#contact" class="btn">Enquire About This Room</a>
+
+                </div>
+            </article>
+
+        </div>
+
+        <p class="rate-note center">
+            Rates are indicative and subject to confirmation by York Lodge.
+            Breakfast is included in all advertised room rates.
+        </p>
+
+    </div>
+</section>
+
+<!-- GALLERY -->
+
+<section class="section" id="gallery">
+
+    <div class="container">
+
+        <div class="center reveal">
+            <div class="eyebrow">Visual Experience</div>
+            <h2 class="section-title">Moments at York Lodge</h2>
+
+            <p class="section-description">
+                Discover the atmosphere of comfortable boutique hospitality.
+            </p>
+        </div>
+
+        <div class="gallery-grid reveal">
+
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1000&q=85" alt="Hotel exterior" loading="lazy">
+            </div>
+
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=85" alt="Swimming pool" loading="lazy">
+            </div>
+
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=85" alt="Dining experience" loading="lazy">
+            </div>
+
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=800&q=85" alt="Bedroom" loading="lazy">
+            </div>
+
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&q=85" alt="Hospitality environment" loading="lazy">
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- LIGHTBOX -->
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo gallery">
+
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close gallery">×</button>
+
+    <button class="lightbox-prev" id="lightboxPrev" aria-label="Previous photo">‹</button>
+
+    <img id="lightboxImage" src="" alt="Gallery photograph">
+
+    <button class="lightbox-next" id="lightboxNext" aria-label="Next photo">›</button>
+
 </div>
-<footer>© York Lodge Harare • Consistently ranked Harare's #1 Bed & Breakfast</footer>
+
+<!-- AMENITIES -->
+
+<section class="section amenities-section">
+
+    <div class="container">
+
+        <div class="center reveal">
+            <div class="eyebrow">The Little Details</div>
+
+            <h2 class="section-title">
+                Everything You Need for a Relaxing Stay
+            </h2>
+
+            <p class="section-description" style="color:rgba(255,255,255,.7)">
+                A welcoming environment designed around comfort.
+            </p>
+        </div>
+
+        <div class="amenities-grid reveal">
+
+            <div class="amenity">
+                <div class="amenity-icon">♧</div>
+                <h3>Swimming Pool</h3>
+                <p>A refreshing place to unwind.</p>
+            </div>
+
+            <div class="amenity">
+                <div class="amenity-icon">⌁</div>
+                <h3>Free WiFi</h3>
+                <p>Stay connected during your visit.</p>
+            </div>
+
+            <div class="amenity">
+                <div class="amenity-icon">☕</div>
+                <h3>Breakfast</h3>
+                <p>Breakfast included in room rates.</p>
+            </div>
+
+            <div class="amenity">
+                <div class="amenity-icon">❋</div>
+                <h3>Beautiful Gardens</h3>
+                <p>Enjoy a peaceful atmosphere.</p>
+            </div>
+
+            <div class="amenity">
+                <div class="amenity-icon">♨</div>
+                <h3>Restaurant & Bar</h3>
+                <p>Ask reception about dining services.</p>
+            </div>
+
+            <div class="amenity">
+                <div class="amenity-icon">⌂</div>
+                <h3>Parking</h3>
+                <p>Contact reception for parking information.</p>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- TESTIMONIALS -->
+
+<section class="section testimonials-section">
+
+    <div class="container">
+
+        <div class="center reveal">
+            <div class="eyebrow">Guest Experiences</div>
+            <h2 class="section-title">A Place to Feel at Home</h2>
+        </div>
+
+        <div class="testimonial-wrap reveal">
+
+            <div class="testimonial active">
+                <div class="quote-mark">“</div>
+                <blockquote>
+                    Your experience at York Lodge deserves to be
+                    remembered. Discover a welcoming place to relax
+                    and enjoy your stay in Harare.
+                </blockquote>
+                <cite>YORK LODGE — HOSPITALITY</cite>
+            </div>
+
+            <div class="testimonial">
+                <div class="quote-mark">“</div>
+                <blockquote>
+                    A comfortable stay begins with a warm welcome.
+                    Discover the charm of boutique hospitality.
+                </blockquote>
+                <cite>YORK LODGE — GUEST EXPERIENCE</cite>
+            </div>
+
+            <div class="testimonial">
+                <div class="quote-mark">“</div>
+                <blockquote>
+                    Whether travelling for business or leisure,
+                    make your time in Harare memorable.
+                </blockquote>
+                <cite>YORK LODGE — WELCOME</cite>
+            </div>
+
+            <div class="testimonial-controls">
+
+                <button id="prevTestimonial" aria-label="Previous testimonial">←</button>
+
+                <button id="nextTestimonial" aria-label="Next testimonial">→</button>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- LOCATION -->
+
+<section class="section" id="location">
+
+    <div class="container location-grid">
+
+        <div class="map-placeholder reveal">
+            <div>
+                <div class="eyebrow">Our Location</div>
+                <h3>Welcome to Harare</h3>
+                <p>Zimbabwe</p>
+            </div>
+        </div>
+
+        <div class="location-info reveal">
+
+            <div class="eyebrow">Find Us</div>
+
+            <h2 class="section-title">
+                Discover York Lodge, Harare
+            </h2>
+
+            <p>
+                Planning your visit? Our reception team will be happy
+                to assist with directions and location information.
+            </p>
+
+            <div class="contact-line">
+                ☎ &nbsp; +263 719 411541
+            </div>
+
+            <div class="contact-line">
+                ✉ &nbsp; admin@yorklodge.co.zw
+            </div>
+
+            <a href="tel:+263719411541" class="btn" style="margin-top:30px">
+                Contact Reception
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- CONTACT -->
+
+<section class="section contact-section" id="contact">
+
+    <div class="container">
+
+        <div class="eyebrow">Your Stay Begins Here</div>
+
+        <h2 class="section-title">
+            We Would Love to Welcome You
+        </h2>
+
+        <p>
+            Discover the comfort, charm and hospitality of York Lodge.
+            Get in touch with our team to enquire about your stay.
+        </p>
+
+        <div class="contact-buttons">
+
+            <a href="tel:+263719411541" class="btn btn-gold">
+                Call Now
+            </a>
+
+            <a href="mailto:admin@yorklodge.co.zw" class="btn btn-outline">
+                Email Us
+            </a>
+
+            <a href="#home" class="btn btn-outline" data-chat-enquiry>
+                Enquire Now
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+<!-- FOOTER -->
+
+<footer>
+
+    <div class="container">
+
+        <div class="footer-grid">
+
+            <div class="footer-brand">
+
+                <a href="#home" class="logo">
+                    York Lodge
+                    <span>Harare · Zimbabwe</span>
+                </a>
+
+                <p>
+                    Old World Charm in the Heart of Harare.
+                    Discover a welcoming boutique hospitality
+                    experience at York Lodge.
+                </p>
+
+            </div>
+
+            <div>
+
+                <h3>Explore</h3>
+
+                <ul class="footer-links">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About Us</a></li>
+                    <li><a href="#rooms">Our Rooms</a></li>
+                    <li><a href="#gallery">Gallery</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+
+            </div>
+
+            <div>
+
+                <h3>Get in Touch</h3>
+
+                <ul class="footer-links">
+                    <li><a href="tel:+263719411541">+263 719 411541</a></li>
+                    <li><a href="mailto:admin@yorklodge.co.zw">admin@yorklodge.co.zw</a></li>
+                    <li>Harare, Zimbabwe</li>
+                </ul>
+
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            © 2026 York Lodge. All Rights Reserved.
+        </div>
+
+    </div>
+
+</footer>
+
+<!-- WEBSITE JAVASCRIPT -->
+
+<script>
+"use strict";
+
+/* NAVIGATION */
+
+const navbar = document.getElementById("navbar");
+
+function updateNavbar() {
+    navbar.classList.toggle("scrolled", window.scrollY > 50);
+}
+
+window.addEventListener("scroll", updateNavbar, {passive:true});
+updateNavbar();
+
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+
+menuToggle.addEventListener("click", () => {
+    const open = navLinks.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    menuToggle.textContent = open ? "×" : "☰";
+});
+
+navLinks.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation");
+        menuToggle.textContent = "☰";
+    });
+});
+
+/* SCROLL ANIMATIONS */
+
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+        }
+    });
+}, {threshold:0.12});
+
+document.querySelectorAll(".reveal").forEach(element => {
+    observer.observe(element);
+});
+
+/* GALLERY LIGHTBOX */
+
+const galleryImages = Array.from(
+    document.querySelectorAll(".gallery-item img")
+);
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImage = document.getElementById("lightboxImage");
+
+const closeLightbox = document.getElementById("lightboxClose");
+const previousImage = document.getElementById("lightboxPrev");
+const nextImage = document.getElementById("lightboxNext");
+
+let currentImage = 0;
+let previousFocus = null;
+
+function showImage(index) {
+    currentImage = (index + galleryImages.length) % galleryImages.length;
+    lightboxImage.src = galleryImages[currentImage].src;
+    lightboxImage.alt = galleryImages[currentImage].alt;
+}
+
+function openLightbox(index) {
+    previousFocus = document.activeElement;
+    showImage(index);
+    lightbox.classList.add("active");
+    document.body.style.overflow = "hidden";
+    closeLightbox.focus();
+}
+
+function hideLightbox() {
+    lightbox.classList.remove("active");
+    document.body.style.overflow = "";
+    if (previousFocus) previousFocus.focus();
+}
+
+galleryImages.forEach((image,index) => {
+    image.parentElement.setAttribute("role","button");
+    image.parentElement.setAttribute("tabindex","0");
+    image.parentElement.setAttribute("aria-label","Open photograph");
+
+    image.parentElement.addEventListener("click", () => {
+        openLightbox(index);
+    });
+
+    image.parentElement.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openLightbox(index);
+        }
+    });
+});
+
+closeLightbox.addEventListener("click", hideLightbox);
+
+previousImage.addEventListener("click", () => {
+    showImage(currentImage - 1);
+});
+
+nextImage.addEventListener("click", () => {
+    showImage(currentImage + 1);
+});
+
+lightbox.addEventListener("click", event => {
+    if (event.target === lightbox) hideLightbox();
+});
+
+document.addEventListener("keydown", event => {
+    if (!lightbox.classList.contains("active")) return;
+
+    if (event.key === "Escape") hideLightbox();
+    if (event.key === "ArrowLeft") showImage(currentImage - 1);
+    if (event.key === "ArrowRight") showImage(currentImage + 1);
+});
+
+/* TESTIMONIAL CAROUSEL */
+
+const testimonials = Array.from(
+    document.querySelectorAll(".testimonial")
+);
+
+let currentTestimonial = 0;
+let testimonialTimer;
+
+function showTestimonial(index) {
+    currentTestimonial = (index + testimonials.length) % testimonials.length;
+
+    testimonials.forEach((item,i) => {
+        item.classList.toggle("active", i === currentTestimonial);
+    });
+}
+
+function startTestimonialTimer() {
+    clearInterval(testimonialTimer);
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        testimonialTimer = setInterval(() => {
+            showTestimonial(currentTestimonial + 1);
+        }, 6500);
+    }
+}
+
+function changeTestimonial(direction) {
+    showTestimonial(currentTestimonial + direction);
+    startTestimonialTimer();
+}
+
+document.getElementById("prevTestimonial").addEventListener("click", () => {
+    changeTestimonial(-1);
+});
+
+document.getElementById("nextTestimonial").addEventListener("click", () => {
+    changeTestimonial(1);
+});
+
+startTestimonialTimer();
+
+/* PAUSE CAROUSEL ON INTERACTION */
+
+const testimonialWrap = document.querySelector(".testimonial-wrap");
+
+testimonialWrap.addEventListener("mouseenter", () => {
+    clearInterval(testimonialTimer);
+});
+
+testimonialWrap.addEventListener("mouseleave", startTestimonialTimer);
+
+testimonialWrap.addEventListener("focusin", () => {
+    clearInterval(testimonialTimer);
+});
+
+testimonialWrap.addEventListener("focusout", startTestimonialTimer);
+
+/* CHATBOT INTEGRATION */
+
+document.querySelectorAll("[data-chat-enquiry]").forEach(button => {
+    button.addEventListener("click", event => {
+        event.preventDefault();
+
+        // The existing chatbot widget is loaded independently.
+        // Avoid assuming undocumented widget functions.
+        const chatWidget = document.querySelector(
+            "#chatbot, #chat-widget, .chat-widget, [id*='chatbot']"
+        );
+
+        if (chatWidget) {
+            chatWidget.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+    });
+});
+
+</script>
+
+<!-- EXISTING CHATBOT: DO NOT MODIFY -->
+
 <script src="/widget.js"></script>
-</body></html>
+
+</body>
+</html>
